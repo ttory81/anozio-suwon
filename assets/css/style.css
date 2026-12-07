@@ -1419,6 +1419,7 @@ body.is-lb-open { overflow: hidden; }
 
 /* ---------------------------------------------------------- breakpoints */
 @media (max-width: 1080px) {
+  .nav a { padding: 10px 10px; font-size: 14px; }
   .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .works-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .case-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
