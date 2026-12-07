@@ -135,6 +135,123 @@
     });
   });
 
+  /* ------------------------------------------------------ works gallery */
+  var worksGrid = document.getElementById("worksGrid");
+  var lightbox = document.getElementById("lightbox");
+
+  if (worksGrid && lightbox) {
+    var tiles = Array.prototype.slice.call(worksGrid.querySelectorAll(".work"));
+    var tabs = Array.prototype.slice.call(document.querySelectorAll(".works-tab"));
+    var countEl = document.getElementById("worksCount");
+    var visible = tiles.slice();
+    var index = 0;
+    var opener = null;
+
+    var lbImage = document.getElementById("lbImage");
+    var lbCaption = document.getElementById("lbCaption");
+    var lbCount = document.getElementById("lbCount");
+    var lbClose = document.getElementById("lbClose");
+    var lbPrev = document.getElementById("lbPrev");
+    var lbNext = document.getElementById("lbNext");
+
+    var preload = function (i) {
+      if (!visible.length) return;
+      var t = visible[(i + visible.length) % visible.length];
+      var img = new Image();
+      img.src = t.getAttribute("data-full");
+    };
+
+    var render = function () {
+      var tile = visible[index];
+      if (!tile) return;
+      var thumb = tile.querySelector("img");
+      lbImage.src = tile.getAttribute("data-full");
+      lbImage.alt = thumb ? thumb.alt : tile.getAttribute("data-caption");
+      lbCaption.textContent = tile.getAttribute("data-caption");
+      lbCount.textContent = index + 1 + " / " + visible.length;
+      preload(index + 1);
+      preload(index - 1);
+    };
+
+    var openLightbox = function (tile) {
+      opener = tile;
+      index = visible.indexOf(tile);
+      if (index < 0) index = 0;
+      render();
+      lightbox.hidden = false;
+      document.body.classList.add("is-lb-open");
+      if (lbClose) lbClose.focus();
+    };
+
+    var closeLightbox = function () {
+      lightbox.hidden = true;
+      document.body.classList.remove("is-lb-open");
+      lbImage.removeAttribute("src");
+      if (opener && typeof opener.focus === "function") opener.focus();
+    };
+
+    var step = function (dir) {
+      if (visible.length < 2) return;
+      index = (index + dir + visible.length) % visible.length;
+      render();
+    };
+
+    tiles.forEach(function (tile) {
+      tile.addEventListener("click", function () { openLightbox(tile); });
+    });
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var filter = tab.getAttribute("data-filter");
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        visible = tiles.filter(function (tile) {
+          var show = filter === "all" || tile.getAttribute("data-site") === filter;
+          tile.hidden = !show;
+          return show;
+        });
+        if (countEl) countEl.textContent = visible.length + "장";
+      });
+    });
+
+    if (lbClose) lbClose.addEventListener("click", closeLightbox);
+    if (lbPrev) lbPrev.addEventListener("click", function () { step(-1); });
+    if (lbNext) lbNext.addEventListener("click", function () { step(1); });
+
+    lightbox.addEventListener("click", function (e) {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (lightbox.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    });
+
+    /* swipe on touch devices */
+    var startX = 0;
+    var startY = 0;
+    var tracking = false;
+    lightbox.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button")) return;
+      tracking = true;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+    lightbox.addEventListener("pointerup", function (e) {
+      if (!tracking) return;
+      tracking = false;
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+    });
+    lightbox.addEventListener("pointercancel", function () { tracking = false; });
+  }
+
   /* ------------------------------------------------------------- reveal */
   var items = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window && items.length) {
